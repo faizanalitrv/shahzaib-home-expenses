@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shahzaib Home Expenses">
+<meta name="theme-color" content="#141517">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Shahzaib Home Expenses</title>
+<meta name="claude:search" content="A home expense tracker app for a phone. A person adds daily household expenses and income by category, sees the monthly balance, budget progress and category reports, and can back up or export the data. Entries are linked to cash, bank and mobile wallet accounts with running balances, transfers between them, and who the money came from or went to. It looks like a clean mobile finance app with a dark header, orange accents and a bottom tab bar.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1e2023);--ink:light-dark(#111,#f2f2f3);--mute:light-dark(#62656b,#9a9da3);--line:light-dark(#d9dade,#2c2e32);--acc:#ff4f00;--in:#0a8f5a;--out:#d93a1f;--head:#141517}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Josefin Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--head);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 18px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mrow h1{font-size:15px;font-weight:600;margin:0;opacity:.8}
+.mbtn{width:44px;height:44px;border-radius:22px;border:0;background:#2a2c30;color:#fff;font-size:20px}
+#mlabel{font-weight:600;font-size:17px;text-align:center;flex:1}
+.bal{margin-top:12px}
+.bal small{opacity:.65;font-size:13px}
+.bal b{display:block;font-size:40px;line-height:1.05;font-weight:700;letter-spacing:-.5px}
+.io{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.io div{background:#22252a;border-radius:14px;padding:10px 12px}
+.io small{font-size:13px;opacity:.7;display:block}
+.io b{font-size:18px}
+.io .i b{color:#5fe3a8}.io .o b{color:#ff8a5c}
+</style>
+<header>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><img src="logo.png" alt="" width="36" height="36" style="border-radius:10px"><b style="font-size:16px">Shahzaib Home Expenses</b></div>
+  <div class="mrow">
+    <button class="mbtn" id="prev" aria-label="Previous month">‹</button>
+    <div id="mlabel"></div>
+    <button class="mbtn" id="next" aria-label="Next month">›</button>
+  </div>
+  <div class="bal"><small>Is mahine ki bachat (Balance)</small><b class="num" id="balance">Rs 0</b></div>
+  <div class="io">
+    <div class="i"><small>Aamdani (Income)</small><b class="num" id="tin">Rs 0</b></div>
+    <div class="o"><small>Kharcha (Expense)</small><b class="num" id="tout">Rs 0</b></div>
+  </div>
+</header>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:14px 14px 0}
+section.view{display:none}section.view.on{display:block}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px;border:1px solid var(--line)}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:650}
+.bud .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 6px}
+.bud .bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.bud .bar i.over{background:var(--out)}
+.mute{color:var(--mute);font-size:14px}
+.crow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}
+.dot{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
+.crow .nm{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .cb{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
+.crow .cb i{display:block;height:100%;border-radius:3px}
+.tx{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.tx:first-of-type{border-top:0}
+.tx .t1{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx .t2{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amt{font-weight:650}.amt.in{color:var(--in)}.amt.out{color:var(--out)}
+.dh{font-size:13px;color:var(--mute);margin:14px 2px 2px;font-weight:600}
+.empty{text-align:center;color:var(--mute);padding:26px 10px;font-size:15px}
+.search{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.chips{display:flex;gap:8px;margin:10px 0}
+.chip{height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.trend{display:flex;align-items:flex-end;gap:8px;height:140px;padding-top:6px}
+.trend .m{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.trend .bs{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center}
+.trend .bs i{width:42%;max-width:16px;border-radius:4px 4px 0 0;min-height:2px}
+.trend small{font-size:13px;color:var(--mute)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.stats div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stats b{display:block;font-size:18px}
+.set label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.set input,.set select{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.btn{height:48px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:600;padding:0 16px;width:100%;margin-top:10px;font-size:16px}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:transparent;color:var(--out);border:1px solid var(--out)}
+.btn.acc{background:var(--acc);color:#fff}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:10px;padding:6px 10px;margin:4px 4px 0 0;font-size:14px}
+.tag button{border:0;background:none;color:var(--out);width:28px;height:28px;font-size:18px}
+.hint{background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px;display:none;gap:10px;align-items:flex-start}
+.hint button{background:none;border:0;color:#fff;font-size:20px;width:32px;height:32px;flex:none}
+</style>
+<main>
+  <div class="hint" id="hint"><div><b>Phone par install karein:</b> Safari mein neeche <b>Share</b> button dabayein → <b>Add to Home Screen</b> → Add. Phir app icon se kholein.</div><button id="hintx" aria-label="Close">×</button></div>
+
+  <section class="view on" id="v-home">
+    <div class="card"><h2>Accounts — Cash aur Bank</h2><div id="accs"></div></div>
+    <div class="card bud" id="budcard"></div>
+    <div class="card"><h2>Kahan kharch hua</h2><div id="topcats"></div></div>
+    <div class="card"><h2>Haal hi ki entries</h2><div id="recent"></div></div>
+  </section>
+
+  <section class="view" id="v-list">
+    <input class="search" id="q" type="search" placeholder="Search: note, category, amount">
+    <div class="chips" id="fchips">
+      <button class="chip on" data-f="all">Sab</button>
+      <button class="chip" data-f="expense">Kharcha</button>
+      <button class="chip" data-f="income">Aamdani</button>
+      <button class="chip" data-f="transfer">Transfer</button>
+    </div>
+    <div class="card" id="list"></div>
+  </section>
+
+  <section class="view" id="v-rep">
+    <button class="btn acc" id="pdf" style="margin:0 0 12px">PDF download karein (is mahine ka hisab)</button>
+    <div class="card"><h2>Pichle 6 mahine</h2><div class="trend" id="trend"></div>
+      <div class="legend"><span style="--c:var(--in)">Aamdani</span><span style="--c:var(--out)">Kharcha</span></div></div>
+    <div class="card"><h2>Is mahine ka khulasa</h2><div class="stats" id="stats"></div></div>
+    <div class="card"><h2>Category wise kharcha</h2><div id="repcats"></div></div>
+    <div class="card"><h2>Kis account se kharcha hua</h2><div id="repmeth"></div></div>
+    <div class="card"><h2>Kis ko sab se zyada diya</h2><div id="repto"></div></div>
+    <div class="card"><h2>Kahan se paisa aaya</h2><div id="repfrom"></div></div>
+  </section>
+
+  <section class="view set" id="v-set">
+    <div class="card">
+      <h2>Mahana budget</h2>
+      <label for="budget">Har mahine ka kharcha budget (Rs)</label>
+      <input id="budget" type="number" inputmode="numeric" placeholder="Maslan 80000">
+      <button class="btn" id="savebud">Budget save karein</button>
+    </div>
+    <div class="card">
+      <h2>Accounts (Cash, Bank, JazzCash...)</h2>
+      <p class="mute" style="margin:0">Har bank ya wallet ka alag account banayein. Shuru wala balance woh raqam hai jo aaj us account mein maujood hai.</p>
+      <div class="row2">
+        <div><label for="naname">Account ka naam</label><input id="naname" placeholder="Maslan Meezan Bank"></div>
+        <div><label for="naopen">Shuru ka balance (Rs)</label><input id="naopen" type="number" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <button class="btn" id="addacc">Account add karein</button>
+      <div id="acclist" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Apni category banayein</h2>
+      <div class="row2">
+        <div><label for="ncname">Naam</label><input id="ncname" placeholder="Maslan Bachon ka jeb kharch"></div>
+        <div><label for="nctype">Qisam</label><select id="nctype"><option value="expense">Kharcha</option><option value="income">Aamdani</option></select></div>
+      </div>
+      <button class="btn" id="addcat">Category add karein</button>
+      <div id="custlist" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Backup aur Export</h2>
+      <p class="mute" style="margin:0">Data sirf is phone mein hai. Har mahine backup file save kar lein (Files app ya WhatsApp par khud ko bhej dein) taake phone kharab hone par data wapis aa sake.</p>
+      <button class="btn acc" id="bkp">Backup file banayein (.json)</button>
+      <button class="btn alt" id="pdf2">PDF report (is mahine ka)</button>
+      <button class="btn alt" id="csv">Excel ke liye export (.csv)</button>
+      <label for="restore" class="btn alt" style="display:grid;place-items:center">Backup se data wapis laayein</label>
+      <input id="restore" type="file" accept=".json,application/json" style="display:none">
+      <p class="mute" id="count" style="margin:10px 0 0"></p>
+    </div>
+    <div class="card">
+      <h2>Khatarnak zone</h2>
+      <button class="btn red" id="wipe">Saara data delete karein</button>
+    </div>
+  </section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute)}
+nav button.on{color:var(--ink);font-weight:650}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav .add span{width:52px;height:52px;border-radius:26px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:30px;line-height:1;margin-top:-22px;box-shadow:0 4px 14px rgba(255,79,0,.4)}
+</style>
+<nav>
+  <button class="on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-v="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Entries</button>
+  <button class="add" id="addbtn" aria-label="Nayi entry"><span>+</span></button>
+  <button data-v="rep"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Report</button>
+  <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
+</nav>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.sh h3{margin:0;font-size:18px}
+.x{width:44px;height:44px;border:0;background:var(--bg);border-radius:22px;font-size:22px}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--bg);border-radius:12px;padding:4px;margin:12px 0}
+.seg button{height:42px;border:0;border-radius:9px;background:none;font-weight:600}
+.seg button.on.e{background:var(--out);color:#fff}.seg button.on.i{background:var(--in);color:#fff}.seg button.on.t{background:#495057;color:#fff}
+.amtin{width:100%;font-size:34px;font-weight:700;border:0;border-bottom:2px solid var(--line);background:none;padding:6px 2px;outline:none}
+.amtin:focus{border-color:var(--acc)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px}
+.cgrid button{min-height:64px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:6px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.2}
+.cgrid button .dot{width:26px;height:26px;font-size:11px;border-radius:8px}
+.cgrid button.on{border:2px solid var(--acc);background:var(--card)}
+.sheet label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.sheet input:not(.amtin),.sheet select{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.dlg{background:var(--card);border-radius:18px;padding:18px;margin:auto 16px;max-width:400px;width:100%}
+.dlg p{margin:0 0 6px;font-size:16px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<div class="ov" id="ov">
+  <form class="sheet" id="form" autocomplete="off">
+    <div class="sh"><h3 id="ftitle">Nayi entry</h3><button type="button" class="x" id="fclose" aria-label="Close">×</button></div>
+    <div class="seg"><button type="button" class="e on" data-t="expense">Kharcha</button><button type="button" class="i" data-t="income">Aamdani</button><button type="button" class="t" data-t="transfer">Transfer</button></div>
+    <input class="amtin num" id="famt" type="number" inputmode="decimal" placeholder="Rs 0" step="any" min="0">
+    <div class="cgrid" id="fcats"></div>
+    <div class="row2">
+      <div><label for="facc" id="lacc">Kis account se diya</label><select id="facc"></select></div>
+      <div id="wto" style="display:none"><label for="fto">Kis account mein gaya</label><select id="fto"></select></div>
+      <div id="wparty"><label for="fparty" id="lparty">Kis ko diya</label><input id="fparty" list="parties" placeholder="Maslan Dukan, K-Electric"></div>
+    </div>
+    <datalist id="parties"></datalist>
+    <label for="fdate">Tareekh</label><input id="fdate" type="date">
+    <label for="fnote">Note (optional)</label>
+    <input id="fnote" placeholder="Maslan Utility store se aata, cheeni">
+    <button class="btn acc" type="submit">Save karein</button>
+    <button class="btn red" type="button" id="fdel" style="display:none">Ye entry delete karein</button>
+  </form>
+</div>
+<div class="ov" id="cov" style="align-items:center">
+  <div class="dlg"><p id="cmsg"></p><div class="row2"><button class="btn alt" id="cno">Nahi</button><button class="btn red" id="cyes">Haan</button></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const KEY='gharHisab.v1';
+const EXP=[['grocery','Ration / Grocery','#e07a1f'],['milk','Doodh / Dahi','#5b8def'],['veg','Sabzi / Phal / Gosht','#2f9e44'],['elec','Bijli bill','#f2b705'],['gas','Gas bill','#e8590c'],['water','Pani','#1c9bd6'],['net','Internet / Mobile','#7048e8'],['rent','Kiraya','#495057'],['school','School / Fees','#0b7285'],['fuel','Petrol / Transport','#c92a2a'],['med','Medical','#d6336c'],['clothes','Kapray / Joote','#ae3ec9'],['event','Shaadi / Taqreeb','#f08c00'],['sadqa','Sadqa / Zakat','#087f5b'],['repair','Repair / Ghar ka kaam','#5c7cfa'],['other','Other','#868e96']].map(([id,name,c])=>({id,name,c,type:'expense'}));
+const INC=[['salary','Salary','#0a8f5a'],['business','Business / Dukan','#1971c2'],['rentin','Kiraya aamdani','#5f3dc4'],['other_in','Other aamdani','#868e96']].map(([id,name,c])=>({id,name,c,type:'income'}));
+let S={tx:[],budget:0,custom:[],accounts:null};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Save nahi ho saka — backup bana lein')}};
+const aid=n=>'a_'+String(n).toLowerCase().replace(/\W/g,'');
+function migrate(){
+  if(!Array.isArray(S.accounts)||!S.accounts.length){const names=['Cash','Bank','JazzCash','EasyPaisa'];S.tx.forEach(t=>{if(t.method&&!names.includes(t.method))names.push(t.method)});S.accounts=names.map(n=>({id:aid(n),name:n,open:0}))}
+  S.tx.forEach(t=>{if(!t.acc)t.acc=aid(t.method||'Cash');if(!S.accounts.some(a=>a.id===t.acc))S.accounts.push({id:t.acc,name:t.method||'Cash',open:0});if(t.party==null)t.party=''});
+}
+migrate();save();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'Rs '+Math.round(n).toLocaleString('en-PK');
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const mOf=d=>d.slice(0,7);
+const mName=(m,short)=>{const[y,mm]=m.split('-').map(Number);return new Date(y,mm-1,1).toLocaleDateString('en-US',short?{month:'short'}:{month:'long',year:'numeric'})};
+const shiftM=(m,k)=>{const[y,mm]=m.split('-').map(Number);const d=new Date(y,mm-1+k,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const dName=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'})};
+const cats=t=>(t==='income'?INC:EXP).concat(S.custom.filter(c=>c.type===t));
+const cat=id=>EXP.concat(INC,S.custom).find(c=>c.id===id)||{name:'Other',c:'#868e96'};
+const ini=n=>n.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'•';
+const dot=c=>`<span class="dot" style="background:${c.c}">${esc(ini(c.name))}</span>`;
+const sum=l=>l.reduce((a,t)=>(t.type==='income'?a.i+=t.amount:t.type==='expense'?a.e+=t.amount:0,a),{i:0,e:0});
+const acc=id=>S.accounts.find(a=>a.id===id)||{name:'?',open:0};
+const accBal=id=>S.tx.reduce((b,t)=>{if(t.acc===id)b+=t.type==='income'?t.amount:-t.amount;if(t.type==='transfer'&&t.to===id)b+=t.amount;return b},+acc(id).open||0);
+const sgn=n=>(n<0?'−':'')+rs(Math.abs(n));
+
+let cur=mOf(today()),view='home',filt='all';
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1800)}
+let cb;function ask(m,fn){$('#cmsg').textContent=m;cb=fn;$('#cov').classList.add('on')}
+$('#cno').onclick=()=>$('#cov').classList.remove('on');
+$('#cyes').onclick=()=>{$('#cov').classList.remove('on');cb&&cb()};
+
+const txRow=t=>{if(t.type==='transfer')return `<button class="tx" data-id="${esc(t.id)}"><span class="dot" style="background:#495057">⇄</span><div><div class="t1">${esc(t.note||'Transfer')}</div><div class="t2">${esc(acc(t.acc).name)} → ${esc(acc(t.to).name)} · ${dName(t.date)}</div></div><div class="amt num">${rs(t.amount)}</div></button>`;
+  const c=cat(t.cat);return `<button class="tx" data-id="${esc(t.id)}">${dot(c)}<div><div class="t1">${esc(t.note||t.party||c.name)}</div><div class="t2">${esc(c.name)}${t.party?(t.type==='income'?' · from ':' · to ')+esc(t.party):''} · ${esc(acc(t.acc).name)} · ${dName(t.date)}</div></div><div class="amt num ${t.type==='income'?'in':'out'}">${t.type==='income'?'+':'−'}${rs(t.amount)}</div></button>`};
+const catBars=(list,type)=>{const m={};list.filter(t=>t.type===type).forEach(t=>m[t.cat]=(m[t.cat]||0)+t.amount);const arr=Object.entries(m).sort((a,b)=>b[1]-a[1]);const tot=arr.reduce((a,x)=>a+x[1],0);
+  if(!arr.length)return '<div class="empty">Abhi koi kharcha nahi likha</div>';
+  return arr.map(([id,v])=>{const c=cat(id),p=v/tot*100;return `<div class="crow">${dot(c)}<div><div class="nm">${esc(c.name)} <span class="mute">${p.toFixed(0)}%</span></div><div class="cb"><i style="width:${p}%;background:${c.c}"></i></div></div><b class="num">${rs(v)}</b></div>`}).join('')};
+
+function render(){
+  const ml=S.tx.filter(t=>mOf(t.date)===cur),s=sum(ml);
+  $('#mlabel').textContent=mName(cur);
+  $('#balance').textContent=(s.i-s.e<0?'−':'')+rs(Math.abs(s.i-s.e));
+  $('#tin').textContent=rs(s.i);$('#tout').textContent=rs(s.e);
+  if(view==='home'){
+    const tot=S.accounts.reduce((a,x)=>a+accBal(x.id),0);
+    $('#accs').innerHTML=S.accounts.map(a=>{const b=accBal(a.id);return `<div class="crow" style="grid-template-columns:minmax(0,1fr) auto;padding:5px 0"><div class="nm">${esc(a.name)}</div><b class="num" style="color:${b<0?'var(--out)':'inherit'}">${sgn(b)}</b></div>`}).join('')+`<div class="crow" style="grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);margin-top:4px"><div class="nm"><b>Kul raqam (sab accounts)</b></div><b class="num">${sgn(tot)}</b></div>`;
+    const b=+S.budget||0;
+    $('#budcard').innerHTML=b?`<h2>Budget: ${rs(b)}</h2><div class="bar"><i class="${s.e>b?'over':''}" style="width:${Math.min(100,s.e/b*100)}%"></i></div><div class="mute">${s.e>b?`Budget se <b style="color:var(--out)">${rs(s.e-b)}</b> zyada kharch ho gaya`:`Abhi <b>${rs(b-s.e)}</b> baqi hain (${(s.e/b*100).toFixed(0)}% istemal)`}</div>`
+      :`<h2>Mahana budget set karein</h2><div class="mute">Settings mein budget likhein taake pata chale kitna baqi hai.</div>`;
+    $('#topcats').innerHTML=catBars(ml,'expense');
+    const rec=[...ml].sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,6);
+    $('#recent').innerHTML=rec.length?rec.map(txRow).join(''):'<div class="empty">Neeche <b>+</b> dabakar pehli entry karein</div>';
+  }
+  if(view==='list'){
+    const q=$('#q').value.trim().toLowerCase();
+    const l=ml.filter(t=>(filt==='all'||t.type===filt)&&(!q||(t.note+' '+cat(t.cat).name+' '+t.amount+' '+acc(t.acc).name+' '+(t.to?acc(t.to).name:'')+' '+t.party).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+    if(!l.length){$('#list').innerHTML='<div class="empty">Koi entry nahi mili</div>';}
+    else{let h='',d='';l.forEach(t=>{if(t.date!==d){d=t.date;const ds=sum(l.filter(x=>x.date===d));h+=`<div class="dh">${dName(d)} · kharcha ${rs(ds.e)}</div>`}h+=txRow(t)});$('#list').innerHTML=h}
+  }
+  if(view==='rep'){
+    const ms=[...Array(6)].map((_,k)=>shiftM(cur,k-5)),vals=ms.map(m=>sum(S.tx.filter(t=>mOf(t.date)===m))),mx=Math.max(1,...vals.flatMap(v=>[v.i,v.e]));
+    $('#trend').innerHTML=ms.map((m,k)=>`<div class="m"><div class="bs"><i style="height:${vals[k].i/mx*100}%;background:var(--in)"></i><i style="height:${vals[k].e/mx*100}%;background:var(--out)"></i></div><small>${mName(m,1)}</small></div>`).join('');
+    const[y,mm]=cur.split('-').map(Number),dim=new Date(y,mm,0).getDate(),isNow=cur===mOf(today()),days=isNow?new Date().getDate():dim;
+    const prev=sum(S.tx.filter(t=>mOf(t.date)===shiftM(cur,-1))),ch=prev.e?((s.e-prev.e)/prev.e*100):0;
+    const ex=ml.filter(t=>t.type==='expense'),big=ex.sort((a,b)=>b.amount-a.amount)[0];
+    $('#stats').innerHTML=`<div><span class="mute">Rozana ausat</span><b class="num">${rs(s.e/days)}</b></div><div><span class="mute">Pichle mahine se</span><b class="num" style="color:${ch>0?'var(--out)':'var(--in)'}">${prev.e?(ch>0?'+':'')+ch.toFixed(0)+'%':'—'}</b></div><div><span class="mute">Entries</span><b class="num">${ml.length}</b></div><div><span class="mute">Sab se bara kharcha</span><b class="num">${big?rs(big.amount):'—'}</b></div>`;
+    $('#repcats').innerHTML=catBars(ml,'expense');
+    const grp=(type,key)=>{const m={};ml.filter(t=>t.type===type).forEach(t=>{const k=key(t);if(k)m[k]=(m[k]||0)+t.amount});const e=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8);
+      return e.length?e.map(([k,v])=>`<div class="crow" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm">${esc(k)}</div><b class="num">${rs(v)}</b></div>`).join(''):'<div class="empty">Abhi koi entry nahi</div>'};
+    $('#repmeth').innerHTML=grp('expense',t=>acc(t.acc).name);
+    $('#repto').innerHTML=grp('expense',t=>t.party);
+    $('#repfrom').innerHTML=grp('income',t=>t.party||acc(t.acc).name);
+  }
+  if(view==='set'){
+    $('#budget').value=S.budget||'';
+    $('#custlist').innerHTML=S.custom.map(c=>`<span class="tag">${esc(c.name)} <span class="mute">(${c.type==='income'?'aamdani':'kharcha'})</span><button data-del="${esc(c.id)}" aria-label="Remove">×</button></span>`).join('');
+    $('#acclist').innerHTML=S.accounts.map(a=>`<div class="crow" style="grid-template-columns:minmax(0,1fr) auto auto;gap:6px;border-top:1px solid var(--line)"><div class="nm">${esc(a.name)}<div class="mute">Shuru: ${rs(+a.open||0)} · Abhi: ${sgn(accBal(a.id))}</div></div><button class="chip" data-edacc="${esc(a.id)}">Balance</button><button class="chip" data-delacc="${esc(a.id)}" style="color:var(--out)">×</button></div>`).join('');
+    $('#count').textContent=`Kul ${S.tx.length} entries phone mein mehfooz hain.`;
+  }
+}
+
+function go(v){view=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();scrollTo(0,0)}
+$$('nav [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('#prev').onclick=()=>{cur=shiftM(cur,-1);render()};
+$('#next').onclick=()=>{cur=shiftM(cur,1);render()};
+$('#q').oninput=render;
+$$('#fchips .chip').forEach(b=>b.onclick=()=>{filt=b.dataset.f;$$('#fchips .chip').forEach(x=>x.classList.toggle('on',x===b));render()});
+
+// add / edit sheet
+let F={type:'expense',cat:'grocery',id:null};
+function drawCats(){$('#fcats').innerHTML=cats(F.type).map(c=>`<button type="button" data-c="${esc(c.id)}" class="${c.id===F.cat?'on':''}">${dot(c)}${esc(c.name)}</button>`).join('')}
+function setType(t){F.type=t;$$('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  const tr=t==='transfer';$('#fcats').style.display=tr?'none':'';$('#wto').style.display=tr?'':'none';$('#wparty').style.display=tr?'none':'';
+  $('#lacc').textContent=tr?'Kis account se nikala':t==='income'?'Kis account mein aaya':'Kis account se diya';
+  $('#lparty').textContent=t==='income'?'Kis se aaya':'Kis ko diya';
+  $('#fparty').placeholder=t==='income'?'Maslan Company, Kirayedar':'Maslan Dukan, K-Electric';
+  if(!tr){if(!cats(t).some(c=>c.id===F.cat))F.cat=cats(t)[0].id;drawCats()}}
+function openSheet(t){
+  const opts=S.accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');$('#facc').innerHTML=opts;$('#fto').innerHTML=opts;
+  $('#parties').innerHTML=[...new Set(S.tx.map(x=>x.party).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+  F.id=t?t.id:null;F.cat=t&&t.type!=='transfer'?t.cat:'grocery';setType(t?t.type:'expense');
+  $('#famt').value=t?t.amount:'';$('#fdate').value=t?t.date:(cur===mOf(today())?today():cur+'-01');
+  $('#facc').value=t?t.acc:S.accounts[0].id;$('#fto').value=t&&t.to?t.to:(S.accounts[1]||S.accounts[0]).id;$('#fparty').value=t?t.party||'':'';$('#fnote').value=t?t.note:'';
+  $('#ftitle').textContent=t?'Entry badlein':'Nayi entry';$('#fdel').style.display=t?'block':'none';
+  $('#ov').classList.add('on');setTimeout(()=>$('#famt').focus(),60);
+}
+const close=()=>$('#ov').classList.remove('on');
+$('#addbtn').onclick=()=>openSheet();
+$('#fclose').onclick=close;
+$('#ov').onclick=e=>{if(e.target.id==='ov')close()};
+$$('.seg button').forEach(b=>b.onclick=()=>setType(b.dataset.t));
+$('#fcats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){F.cat=b.dataset.c;drawCats()}};
+$('#form').onsubmit=e=>{e.preventDefault();
+  const a=parseFloat($('#famt').value);if(!(a>0)){toast('Raqam likhein');$('#famt').focus();return}
+  const d=$('#fdate').value||today();
+  const tr=F.type==='transfer';if(tr&&$('#facc').value===$('#fto').value){toast('Dono account alag hone chahiye');return}
+  const rec={id:F.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:F.type,amount:a,cat:tr?'transfer':F.cat,date:d,acc:$('#facc').value,to:tr?$('#fto').value:'',party:tr?'':$('#fparty').value.trim(),note:$('#fnote').value.trim(),ts:Date.now()};
+  if(F.id){const i=S.tx.findIndex(x=>x.id===F.id);if(i>-1){rec.ts=S.tx[i].ts;S.tx[i]=rec}}else S.tx.push(rec);
+  save();close();cur=mOf(d);render();toast(F.id?'Entry update ho gayi':'Entry save ho gayi');
+};
+$('#fdel').onclick=()=>ask('Ye entry delete karni hai?',()=>{S.tx=S.tx.filter(x=>x.id!==F.id);save();close();render();toast('Delete ho gayi')});
+document.addEventListener('click',e=>{const b=e.target.closest('.tx');if(b){const t=S.tx.find(x=>x.id===b.dataset.id);if(t)openSheet(t)}});
+
+// settings
+$('#savebud').onclick=()=>{S.budget=Math.max(0,parseFloat($('#budget').value)||0);save();toast('Budget save ho gaya');render()};
+$('#addacc').onclick=()=>{const n=$('#naname').value.trim();if(!n){toast('Account ka naam likhein');return}
+  let id=aid(n);if(S.accounts.some(a=>a.id===id))id+='_'+Date.now().toString(36);
+  S.accounts.push({id,name:n,open:parseFloat($('#naopen').value)||0});save();$('#naname').value='';$('#naopen').value='';render();toast('Account add ho gaya')};
+let edAcc=null;
+$('#acclist').onclick=e=>{const d=e.target.closest('[data-delacc]'),b=e.target.closest('[data-edacc]');
+  if(d){const id=d.dataset.delacc;if(S.tx.some(t=>t.acc===id||t.to===id)){toast('Is account mein entries hain, delete nahi ho sakta');return}
+    if(S.accounts.length<2){toast('Kam az kam ek account zaroori hai');return}
+    ask(`"${acc(id).name}" account delete karna hai?`,()=>{S.accounts=S.accounts.filter(a=>a.id!==id);save();render()})}
+  if(b){const a=acc(b.dataset.edacc);$('#naname').value=a.name;$('#naopen').value=a.open||0;edAcc=a.id;$('#addacc').textContent='Account update karein';$('#naname').focus()}};
+const addAccOrig=$('#addacc').onclick;
+$('#addacc').onclick=()=>{if(!edAcc)return addAccOrig();const a=acc(edAcc);a.name=$('#naname').value.trim()||a.name;a.open=parseFloat($('#naopen').value)||0;edAcc=null;$('#addacc').textContent='Account add karein';$('#naname').value='';$('#naopen').value='';save();render();toast('Account update ho gaya')};
+$('#addcat').onclick=()=>{const n=$('#ncname').value.trim();if(!n){toast('Naam likhein');return}
+  const t=$('#nctype').value,pal=['#e64980','#4263eb','#12b886','#fab005','#fd7e14','#7950f2'];
+  S.custom.push({id:'c_'+Date.now().toString(36),name:n,type:t,c:pal[S.custom.length%pal.length]});save();$('#ncname').value='';render();toast('Category add ho gayi')};
+$('#custlist').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
+  if(S.tx.some(t=>t.cat===id)){toast('Is category mein entries hain — pehle unhe badlein');return}
+  S.custom=S.custom.filter(c=>c.id!==id);save();render()};
+function giveFile(name,text,type){
+  const f=new File([text],name,{type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return}
+  try{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('File nahi ban saki')}
+}
+function loadPDF(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function makePDF(){
+  toast('PDF ban rahi hai...');
+  try{await loadPDF()}catch(e){toast('PDF ke liye pehli dafa internet chahiye');return}
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),W=595,M=40;let y=0;
+  const R2=n=>(n<0?'-':'')+'Rs '+Math.round(Math.abs(n)).toLocaleString('en-PK');
+  const ml=S.tx.filter(t=>mOf(t.date)===cur).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts),s=sum(ml);
+  const need=h=>{if(y+h>800){doc.addPage();y=50}};
+  doc.setFillColor(20,21,23);doc.rect(0,0,W,96,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Shahzaib Home Expenses',M,44);
+  doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text('Monthly report: '+mName(cur),M,68);
+  doc.setFontSize(9);doc.text('Banai gayi: '+dName(today()),W-M,68,{align:'right'});
+  y=124;doc.setTextColor(17,17,17);
+  const box=(x,label,val,col)=>{doc.setDrawColor(217,218,222);doc.roundedRect(x,y,160,54,6,6);doc.setFontSize(9);doc.setTextColor(98,101,107);doc.text(label,x+10,y+18);doc.setFontSize(15);doc.setFont('helvetica','bold');doc.setTextColor(...col);doc.text(val,x+10,y+40);doc.setFont('helvetica','normal')};
+  box(M,'Aamdani (Income)',R2(s.i),[10,143,90]);box(M+175,'Kharcha (Expense)',R2(s.e),[217,58,31]);box(M+350,'Bachat (Balance)',R2(s.i-s.e),[17,17,17]);
+  y+=80;
+  const head=t=>{need(40);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(17,17,17);doc.text(t,M,y);y+=8;doc.setDrawColor(255,79,0);doc.setLineWidth(1.5);doc.line(M,y,M+40,y);doc.setLineWidth(.5);y+=18;doc.setFont('helvetica','normal');doc.setFontSize(10)};
+  const line=(a,b)=>{need(18);doc.setTextColor(17,17,17);doc.text(String(a),M,y);doc.text(String(b),W-M,y,{align:'right'});y+=6;doc.setDrawColor(233,234,236);doc.line(M,y,W-M,y);y+=12};
+  if(+S.budget){head('Budget');line('Mahana budget',R2(+S.budget));line(s.e>S.budget?'Budget se zyada':'Baqi',R2(Math.abs(S.budget-s.e)))}
+  head('Accounts (aaj ka balance)');S.accounts.forEach(a=>line(a.name,R2(accBal(a.id))));
+  line('Kul raqam',R2(S.accounts.reduce((x,a)=>x+accBal(a.id),0)));
+  y+=6;head('Category wise kharcha');
+  const cm={};ml.filter(t=>t.type==='expense').forEach(t=>cm[t.cat]=(cm[t.cat]||0)+t.amount);
+  const ce=Object.entries(cm).sort((a,b)=>b[1]-a[1]);
+  if(!ce.length)line('Koi kharcha nahi','');ce.forEach(([id,v])=>line(cat(id).name+'  ('+(v/s.e*100).toFixed(0)+'%)',R2(v)));
+  y+=6;head('Tamam entries');
+  const cols=[[M,'Date'],[M+62,'Type'],[M+118,'Category'],[M+222,'Account'],[M+300,'Kis se / kis ko'],[W-M,'Amount']];
+  const clip=(t,w)=>{t=String(t||'');while(t&&doc.getTextWidth(t)>w)t=t.slice(0,-1);return t};
+  const th=()=>{doc.setFillColor(233,234,236);doc.rect(M-4,y-12,W-2*M+8,18,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);cols.forEach(([x,l],i)=>doc.text(l,x,y,i===5?{align:'right'}:{}));doc.setFont('helvetica','normal');y+=18};
+  th();
+  if(!ml.length){doc.text('Is mahine koi entry nahi',M,y);y+=16}
+  ml.forEach(t=>{if(y>790){doc.addPage();y=50;th()}
+    const tr=t.type==='transfer',who=tr?acc(t.acc).name+' > '+acc(t.to).name:(t.party||t.note||'');
+    doc.setFontSize(9);doc.setTextColor(17,17,17);
+    doc.text(t.date.slice(8)+'-'+t.date.slice(5,7),M,y);doc.text(tr?'Transfer':t.type==='income'?'Aamdani':'Kharcha',M+62,y);
+    doc.text(clip(tr?'-':cat(t.cat).name,98),M+118,y);doc.text(clip(acc(t.acc).name,72),M+222,y);doc.text(clip(who,108),M+300,y);
+    doc.setTextColor(...(tr?[17,17,17]:t.type==='income'?[10,143,90]:[217,58,31]));doc.text((tr?'':t.type==='income'?'+':'-')+R2(t.amount),W-M,y,{align:'right'});
+    y+=6;doc.setDrawColor(233,234,236);doc.line(M,y,W-M,y);y+=11});
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(140,140,140);doc.text('Shahzaib Home Expenses  ·  Page '+i+' / '+n,W/2,825,{align:'center'})}
+  const blob=doc.output('blob');giveFile('Shahzaib-Home-Expenses-'+cur+'.pdf',blob,'application/pdf');
+}
+$('#pdf').onclick=makePDF;$('#pdf2').onclick=makePDF;
+$('#bkp').onclick=()=>giveFile('shahzaib-home-expenses-backup-'+today()+'.json',JSON.stringify(S),'application/json');
+$('#csv').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['Date','Type','Category','Amount','Account','To account','Party (kis se/kis ko)','Note']].concat([...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,t.type==='income'?'Income':t.type==='expense'?'Expense':'Transfer',t.type==='transfer'?'':cat(t.cat).name,t.amount,acc(t.acc).name,t.to?acc(t.to).name:'',t.party||'',t.note]));
+  giveFile('shahzaib-home-expenses-'+today()+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')};
+$('#restore').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.tx))throw 0;
+    ask(`Backup mein ${d.tx.length} entries hain. Mojooda data in se replace ho jayega. Continue?`,()=>{S={tx:d.tx,budget:d.budget||0,custom:d.custom||[],accounts:d.accounts||null};migrate();save();render();toast('Data wapis aa gaya')})}
+    catch(x){toast('Ye sahi backup file nahi')}e.target.value=''};r.readAsText(f)};
+$('#wipe').onclick=()=>ask('Saari entries hamesha ke liye delete ho jayengi. Pehle backup bana liya hai?',()=>{S={tx:[],budget:0,custom:[],accounts:null};migrate();save();render();toast('Sab delete ho gaya')});
+
+// install hint (iPhone Safari, not yet installed)
+try{const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),inst=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  if(ios&&!inst&&!localStorage.getItem('gh.hint'))$('#hint').style.display='flex'}catch(e){}
+$('#hintx').onclick=()=>{$('#hint').style.display='none';try{localStorage.setItem('gh.hint','1')}catch(e){}};
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+render();
+}
+</script>
+</body>
+</html>
