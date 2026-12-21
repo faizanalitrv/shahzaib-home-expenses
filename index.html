@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,6 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1e2023);--ink:light-dark(#111,#f2f2f3);--mute:light-dark(#62656b,#9a9da3);--line:light-dark(#d9dade,#2c2e32);--acc:#ff4f00;--in:#0a8f5a;--out:#d93a1f;--head:#141517}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Josefin Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -253,7 +254,7 @@ nav .add span{width:52px;height:52px;border-radius:26px;background:var(--acc);co
 </div>
 <div class="toast" id="toast"></div>
 <style>
-.lock{position:fixed;inset:0;z-index:50;background:#141517;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
+.lock{position:fixed;inset:0;z-index:50;overflow:hidden;background:#141517;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
 .lock.on,.locked .lock{display:flex}
 .lock p{margin:10px 0 18px;min-height:24px;opacity:.85}
 .pdots{display:flex;gap:18px}
@@ -261,14 +262,14 @@ nav .add span{width:52px;height:52px;border-radius:26px;background:var(--acc);co
 .pdots i.on{background:#fff}
 .pdots.sh{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
-.pad{display:grid;grid-template-columns:repeat(3,76px);gap:16px 26px;margin-top:30px}
-.pad button{width:76px;height:76px;border-radius:50%;border:0;background:#2a2c30;color:#fff;font-size:30px}
+.pad{display:grid;grid-template-columns:repeat(3,min(76px,22vw,10.5vh));gap:min(16px,2vh) min(26px,6vw);margin-top:min(30px,3.5vh)}
+.pad button{width:min(76px,22vw,10.5vh);height:min(76px,22vw,10.5vh);border-radius:50%;border:0;background:#2a2c30;color:#fff;font-size:28px;padding:0}
 .pad button.tx2{background:none;font-size:14px;line-height:1.2}
 .lock input{height:46px;border-radius:12px;border:1px solid #444;background:#22252a;color:#fff;padding:0 12px;font-size:16px;width:100%}
 </style>
 <div class="lock" id="lock" role="dialog" aria-label="App lock">
   <img src="logo.png" alt="" width="64" height="64" style="border-radius:16px">
-  <b style="font-size:20px;margin-top:10px">Shahzaib Home Expenses</b>
+  <b style="font-size:20px;margin-top:10px;max-width:100%">Shahzaib Home Expenses</b>
   <p id="lmsg">PIN darj karein</p>
   <div class="pdots" id="pdots"><i></i><i></i><i></i><i></i></div>
   <div class="pad" id="pad">
@@ -505,6 +506,10 @@ $('#wipe').onclick=()=>ask('Saari entries hamesha ke liye delete ho jayengi. Peh
 try{const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),inst=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   if(ios&&!inst&&!localStorage.getItem('gh.hint'))$('#hint').style.display='flex'}catch(e){}
 $('#hintx').onclick=()=>{$('#hint').style.display='none';try{localStorage.setItem('gh.hint','1')}catch(e){}};
+
+// ---- No pinch / double-tap zoom ----
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 
 // ---- App lock (PIN) ----
 const LK='gharHisab.lock';
