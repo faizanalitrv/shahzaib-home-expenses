@@ -64,6 +64,8 @@ header{background:var(--head);color:#fff;padding:calc(14px + env(safe-area-inset
 <style>
 main{max-width:640px;margin:0 auto;padding:14px 14px 0}
 section.view{display:none}section.view.on{display:block}
+.slb{animation:slb .28s ease-out}.slf{animation:slf .28s ease-out}
+@keyframes slb{from{transform:translateX(-45px);opacity:.3}}@keyframes slf{from{transform:translateX(45px);opacity:.3}}
 .card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px;border:1px solid var(--line)}
 .card h2{font-size:15px;margin:0 0 10px;font-weight:650}
 .bud .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 6px}
@@ -187,7 +189,7 @@ section.view{display:none}section.view.on{display:block}
     </div>
     <div class="card">
       <h2>Khatarnak zone</h2>
-      <p class="mute" style="margin:0 0 4px">App version 9</p>
+      <p class="mute" style="margin:0 0 4px">App version 10</p>
       <button class="btn red" id="wipe">Saara data delete karein</button>
     </div>
   </section>
@@ -380,7 +382,11 @@ function render(){
   }
 }
 
-function go(v){view=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();scrollTo(0,0)}
+const V2H={home:'home',list:'entries',rep:'report',set:'options'},H2V={home:'home',entries:'list',report:'rep',options:'set'};
+let hIdx=0;
+function go(v,push=true,dir=0){const ch=v!==view;view=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();scrollTo(0,0);
+  if(push&&ch){hIdx++;try{history.pushState({v,i:hIdx},'','#'+V2H[v])}catch(e){}}
+  if(dir){const el=$('#v-'+v);el.classList.remove('slb','slf');void el.offsetWidth;el.classList.add(dir<0?'slb':'slf')}}
 $$('nav [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 $('#prev').onclick=()=>{cur=shiftM(cur,-1);render()};
 $('#next').onclick=()=>{cur=shiftM(cur,1);render()};
@@ -406,9 +412,24 @@ function openSheet(t){
   $('#facc').value=t?t.acc:S.accounts[0].id;$('#fto').value=t&&t.to?t.to:(S.accounts[1]||S.accounts[0]).id;$('#fparty').value=t?t.party||'':'';$('#fnote').value=t?t.note:'';
   $('#newrow').style.display='none';$('#newname').value='';
   $('#ftitle').textContent=t?'Entry badlein':'Nayi entry';$('#fdel').style.display=t?'block':'none';
-  $('#ov').classList.add('on');setTimeout(()=>$('#famt').focus(),60);
+  $('#ov').classList.add('on');hIdx++;try{history.pushState({v:view,i:hIdx,sheet:1},'','#'+V2H[view])}catch(e){}setTimeout(()=>$('#famt').focus(),60);
 }
-const close=()=>$('#ov').classList.remove('on');
+const hideSheet=()=>$('#ov').classList.remove('on');
+const close=()=>{if(!$('#ov').classList.contains('on'))return;hideSheet();if(history.state&&history.state.sheet){try{history.back()}catch(e){}}};
+// ---- iPhone jaisa swipe: peeche / aage ----
+let navPopped=false;
+addEventListener('popstate',e=>{navPopped=true;const st=e.state||{};
+  if($('#ov').classList.contains('on')&&!st.sheet){hideSheet();hIdx=st.i||0;return}
+  const v=H2V[location.hash.slice(1)]||'home',dir=(st.i||0)<hIdx?-1:1;hIdx=st.i||0;
+  if(st.sheet){history.back();return}
+  go(v,false,v!==view?dir:0)});
+let sx=0,sy=0,edge=0;
+document.addEventListener('touchstart',e=>{if(!e.touches||e.touches.length!==1){edge=0;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;edge=sx<40?1:(sx>innerWidth-40?-1:0);navPopped=false},{passive:true});
+document.addEventListener('touchend',e=>{if(!edge)return;const d=edge;edge=0;if($('#lock').classList.contains('on')||$('#cov').classList.contains('on'))return;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);if(dy>Math.abs(dx))return;
+  if(d===1&&dx>60)setTimeout(()=>{if(!navPopped)history.back()},280);
+  if(d===-1&&dx<-60)setTimeout(()=>{if(!navPopped)history.forward()},280)},{passive:true});
+try{const iv=H2V[location.hash.slice(1)];history.replaceState({v:iv||'home',i:0},'','#'+V2H[iv||'home']);if(iv&&iv!=='home')setTimeout(()=>go(iv,false),0)}catch(e){}
 $('#addbtn').onclick=()=>openSheet();
 $('#fclose').onclick=close;
 $('#ov').onclick=e=>{if(e.target.id==='ov')close()};
