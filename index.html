@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,7 +19,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1e2023);--ink:light-dark(#111,#f2f2f3);--mute:light-dark(#62656b,#9a9da3);--line:light-dark(#d9dade,#2c2e32);--acc:#ff4f00;--in:#0a8f5a;--out:#d93a1f;--head:#141517}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
+html,body,main,header,section,nav,.sheet,.lock,.card,button,div{touch-action:pan-x pan-y}
+html,body{overscroll-behavior:none}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Josefin Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;color:inherit}
@@ -186,7 +187,7 @@ section.view{display:none}section.view.on{display:block}
     </div>
     <div class="card">
       <h2>Khatarnak zone</h2>
-      <p class="mute" style="margin:0 0 4px">App version 8</p>
+      <p class="mute" style="margin:0 0 4px">App version 9</p>
       <button class="btn red" id="wipe">Saara data delete karein</button>
     </div>
   </section>
@@ -511,6 +512,12 @@ $('#hintx').onclick=()=>{$('#hint').style.display='none';try{localStorage.setIte
 
 // ---- No pinch / double-tap zoom ----
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+// agar phir bhi zoom ho jaye to khud wapis normal size
+const VPC='width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+function unzoom(){const m=document.getElementById('vp');if(!m)return;m.setAttribute('content',VPC+', width=device-width');setTimeout(()=>m.setAttribute('content',VPC),30)}
+if(window.visualViewport){let zt;visualViewport.addEventListener('resize',()=>{clearTimeout(zt);if(visualViewport.scale>1.01)zt=setTimeout(unzoom,250)})}
+let lastT=0,lastEl=null;document.addEventListener('touchend',e=>{const n=Date.now(),el=e.target;if(n-lastT<300&&el===lastEl&&el&&!el.closest('#pad,input,select,textarea,button'))e.preventDefault();lastT=n;lastEl=el},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchstart',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',e=>{if((e.touches&&e.touches.length>1)||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 
@@ -551,7 +558,7 @@ let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(L&&hiddenAt&&Date.now()-hiddenAt>30000&&!$('#lock').classList.contains('on'))showLock('unlock')});
 if(L)showLock('unlock');else document.documentElement.classList.remove('locked');
 
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 render();
 }
 </script>
